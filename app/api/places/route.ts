@@ -32,6 +32,8 @@ function err(status: number, msg: string, extra: Record<string, unknown> = {}) {
   return NextResponse.json({ error: msg, ...extra }, { status });
 }
 
+const NEAR_RADIUS_M = 3000; // 近くとみなす範囲（メートル）
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function GET(req: NextRequest) {
@@ -65,8 +67,12 @@ export async function GET(req: NextRequest) {
       gUrl.searchParams.set('pagetoken', pageToken);
     } else {
       gUrl.searchParams.set('query', q);
-      // 現在地があれば bias 用に location を付ける（rankby=prominence デフォルト）
-      if (hasGeo) gUrl.searchParams.set('location', `${latN},${lngN}`);
+      // 現在地があれば、近くのお店を優先してもらう。location と radius は2つ一緒で効く
+      // （優先するだけなので、「京都 カフェ」のように場所を書いた検索はそのまま探せる）
+      if (hasGeo) {
+        gUrl.searchParams.set('location', `${latN},${lngN}`);
+        gUrl.searchParams.set('radius', String(NEAR_RADIUS_M));
+      }
     }
     gUrl.searchParams.set('language', 'ja');
     gUrl.searchParams.set('key', key);
